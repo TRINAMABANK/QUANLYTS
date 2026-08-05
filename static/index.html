@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Tài Sản - Tech Edition</title>
+    <!-- Font Kanit & Roboto & FontAwesome & SheetJS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root {
+            /* Chế độ Tối chuẩn Nam A Bank */
+            --bg-dark: #020c16; /* Xanh đen thương hiệu cực tối */
+            --surface-dark: #081729; /* Xanh đậm cho card */
+            --surface-card: rgba(8, 23, 41, 0.8);
+            --border-glow: rgba(0, 91, 172, 0.25); /* Xanh Nam A Bank glow */
+            --border-hover: rgba(244, 195, 0, 0.5); /* Vàng Nam A Bank hover */
+            
+            --primary: #005BAC; /* Xanh Nam A Bank */
+            --primary-glow: rgba(0, 91, 172, 0.4);
+            --cyan-accent: #F4C300; /* Vàng Nam A Bank */
+            --cyan-glow: rgba(244, 195, 0, 0.4);
+            
+            --text-main: #ffffff; /* Trắng chính */
+            --text-muted: #cbd5e1; /* Xám phụ */
+            --text-dim: #94a3b8;
+            
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --font-mono: 'JetBrains Mono', monospace;
+            
+            --th-bg: #09203a; /* Nền th tối */
+            --modal-overlay: rgba(2, 8, 18, 0.85);
+            --body-gradient: radial-gradient(circle at 15% 15%, rgba(0, 91, 172, 0.15) 0%, transparent 40%),
+                             radial-gradient(circle at 85% 85%, rgba(244, 195, 0, 0.1) 0%, transparent 40%);
+                             
+            --gradient-blue: linear-gradient(135deg, #005BAC, #0077D9);
+            --gradient-yellow: linear-gradient(135deg, #F4C300, #FFD84D);
+            
+            /* Biến màu động cho các chỉ số và văn bản dữ liệu */
+            --qty-color: var(--cyan-accent);
+            --price-color: var(--primary);
+            --rem-color: #10b981;
+            --maint-color: var(--danger);
+        }
+
+        :root.light-theme {
+            /* Chế độ Sáng chuẩn Nam A Bank - Toàn bộ chữ màu đen */
+            --bg-dark: #eaf4fc; /* Xanh nhạt hỗ trợ Nam A Bank */
+            --surface-dark: #ffffff; /* Trắng */
+            --surface-card: rgba(255, 255, 255, 0.9); /* Trắng mờ */
+            --border-glow: rgba(0, 91, 172, 0.15); /* Xanh nhẹ */
+            --border-hover: rgba(244, 195, 0, 0.4); /* Vàng nhẹ */
+            
+            --primary: #005BAC; /* Xanh Nam A Bank */
+            --primary-glow: rgba(0, 91, 172, 0.25);
+            --cyan-accent: #000000; /* Đen tuyền */
+            --cyan-glow: rgba(0, 0, 0, 0.15);
+            
+            --text-main: #000000; /* Toàn bộ chữ chính màu đen */
+            --text-muted: #000000; /* Toàn bộ chữ phụ màu đen */
+            --text-dim: #000000; /* Toàn bộ chữ mờ màu đen */
+            
+            --th-bg: #EAF4FC; /* Xanh nhạt hỗ trợ */
+            --modal-overlay: rgba(234, 244, 252, 0.8);
+            --body-gradient: radial-gradient(circle at 15% 15%, rgba(0, 91, 172, 0.08) 0%, transparent 40%),
+                             radial-gradient(circle at 85% 85%, rgba(244, 195, 0, 0.06) 0%, transparent 40%);
+                             
+            --gradient-blue: linear-gradient(135deg, #005BAC, #0077D9);
+            --gradient-yellow: linear-gradient(135deg, #F4C300, #FFD84D);
+            
+            /* Biến màu động trong chế độ sáng: Chuyển toàn bộ thành màu đen */
+            --qty-color: #000000;
+            --price-color: #000000;
+            --rem-color: #000000;
+            --maint-color: #000000;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', -apple-system, sans-serif;
+            font-size: 13px; /* Tất cả nội dung bên dưới mặc định 13px */
+        }
+
+        h1, h2, h3, h4, h5, h6, .logo-title h1, #modalTitle {
+            font-family: 'UTM Nokia', 'Kanit', sans-serif;
+            font-size: 16px !important; /* Tất cả tiêu đề bắt buộc 16px */
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 24px;
+            min-height: 100vh;
+            background-image: var(--body-gradient);
+            background-attachment: fixed;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Glassmorphism Card Style */
+        .glass-panel {
+            background: var(--surface-card);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                padding: 12px 16px;
+            }
+            .logo-title {
+                justify-content: center;
+                text-align: center;
+            }
+            .btn-group {
+                flex-wrap: wrap;
+                width: 100%;
+                justify-content: center;
+                gap: 6px;
+            }
+            .btn-group .btn {
+                flex: 1 1 auto;
+                justify-content: center;
+                font-size: 12px;
+                padding: 8px 10px;
+            }
+        }
+
+        .logo-title {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--gradient-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: white;
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        h1 {
+            font-size: 16px !important;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+        }
+
+        .system-status {
+            font-size: 13px;
+            color: var(--cyan-accent);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-mono);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--cyan-accent);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--cyan-accent);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid transparent;
+        }
+
+        .btn-primary {
+            background: var(--gradient-blue);
+            color: white;
+            box-shadow: 0 4px 14px 0 var(--primary-glow);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 var(--primary-glow);
+        }
+
+        .btn-success {
+            background: var(--gradient-yellow);
+            color: #333333;
+            box-shadow: 0 4px 14px 0 rgba(244, 195, 0, 0.25);
+            font-weight: 700;
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(244, 195, 0, 0.4);
+        }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.4);
+            color: #f87171;
+        }
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-outline {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: var(--border-glow);
+            color: var(--text-main);
+        }
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--text-muted);
+        }
+
+        /* Dashboard Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stat-card {
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid var(--border-glow);
+            border-radius: 12px;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--border-hover);
+            box-shadow: 0 10px 24px -10px rgba(0, 91, 172, 0.35);
+        }
+
+        .stat-card.stat-qty { border-left: 4px solid var(--cyan-accent); }
+        .stat-card.stat-price { border-left: 4px solid var(--primary); }
+        .stat-card.stat-remaining { border-left: 4px solid #10b981; }
+        .stat-card.stat-maintenance { border-left: 4px solid var(--danger); }
+
+        .stat-info .title {
+            font-size: 16px !important;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-info .value {
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 6px;
+            font-family: var(--font-mono);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .icon-yellow {
+            color: var(--cyan-accent);
+            background: rgba(244, 195, 0, 0.1);
+            border: 1px solid rgba(244, 195, 0, 0.25);
+            box-shadow: 0 0 10px rgba(244, 195, 0, 0.15);
+        }
+        .icon-blue {
+            color: #0077D9;
+            background: rgba(0, 119, 217, 0.1);
+            border: 1px solid rgba(0, 119, 217, 0.25);
+            box-shadow: 0 0 10px rgba(0, 119, 217, 0.15);
+        }
+        .icon-green {
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
+        }
+        .icon-red {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.15);
+        }
+
+        /* Filter Controls */
+        .filter-card {
+            padding: 10px 16px;
+            margin-bottom: 16px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            align-items: end;
+        }
+
+        @media (max-width: 1200px) {
+            .filter-card {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .filter-card {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .form-control {
+            background: var(--surface-dark);
+            border: 1px solid var(--border-glow);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-main);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        select.form-control option {
+            background: var(--surface-dark);
+            color: var(--text-main);
+        }
+
+        /* Custom Checkbox */
+        input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid var(--border-glow);
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            background: var(--surface-dark);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        input[type="checkbox"]:hover {
+            border-color: var(--border-hover);
+            box-shadow: 0 0 8px var(--primary-glow);
+        }
+        input[type="checkbox"]:checked {
+            background: var(--gradient-blue);
+            border-color: var(--primary);
+            box-shadow: 0 0 8px var(--primary-glow);
+        }
+        input[type="checkbox"]:checked::after {
+            content: "\f00c";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            color: white;
+            font-size: 9px;
+            position: absolute;
+        }
+
+        /* Tech Table */
+        .table-card {
+            overflow: hidden;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            max-height: 580px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+            min-width: 1600px;
+        }
+
+        th {
+            background: var(--th-bg); /* Tự động đổi màu nền tiêu đề theo theme sáng/tối */
+            color: var(--text-main); /* Sử dụng biến chữ chính (Đen ở chế độ sáng, Trắng ở chế độ tối) */
+            font-weight: 600;
+            padding: 6px 10px;
+            border: 1px solid var(--border-glow); /* Kẻ bảng rõ ràng */
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            text-transform: uppercase;
+            font-size: 13px;
+            letter-spacing: 0.02em;
+        }
+
+        td {
+            padding: 6px 10px;
+            border: 1px solid var(--border-glow); /* Kẻ bảng rõ ràng */
+            color: var(--text-main);
+            font-size: 13px;
+        }
+
+        tr:hover td {
+            background-color: rgba(244, 195, 0, 0.15);
+        }
+
+        .asset-code {
+            font-family: var(--font-mono);
+            color: var(--cyan-accent);
+            font-weight: 600;
+        }
+
+        .price-text {
+            font-family: var(--font-mono);
+        }
+
+        /* Status Badges */
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid transparent;
+        }
+
+        .badge-active {
+            background: rgba(16, 185, 129, 0.1);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .badge-maintenance {
+            background: rgba(245, 158, 11, 0.1);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .badge-broken {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        /* Modal Overlay */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--modal-overlay);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes modalScaleIn {
+            from { transform: scale(0.92); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal.active {
+            display: flex;
+            animation: modalFadeIn 0.2s ease forwards;
+        }
+
+        .modal-content {
+            width: 90%;
+            max-width: 960px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 28px;
+            border: 1px solid var(--border-hover);
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            background: var(--surface-dark);
+            transform: scale(0.92);
+        }
+
+        @media (max-width: 480px) {
+            .modal-content {
+                padding: 16px;
+                width: 95%;
+            }
+            .modal-header {
+                margin-bottom: 16px;
+                padding-bottom: 12px;
+            }
+        }
+
+        .modal.active .modal-content {
+            animation: modalScaleIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid var(--border-glow);
+            padding-bottom: 16px;
+        }
+
+        .modal-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        @media (max-width: 768px) {
+            .modal-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .modal-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .modal-footer {
+            margin-top: 28px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            border-top: 1px solid var(--border-glow);
+            padding-top: 18px;
+        }
+
+        #fileInput { display: none; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #374151; }
+
+        /* Sidebar Layout and Design */
+        body {
+            overflow: hidden;
+        }
+
+        .app-layout {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: #004B8E; /* Xanh đậm Nam A Bank */
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 10;
+        }
+        
+        :root.light-theme .sidebar {
+            background: #005BAC; /* Xanh thương hiệu */
+        }
+
+        .sidebar-header {
+            padding: 20px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .sidebar-logo {
+            max-width: 180px;
+            height: auto;
+            margin-bottom: 6px;
+            filter: brightness(0) invert(1);
+        }
+        
+        .sidebar-slogan {
+            font-size: 11px;
+            color: #eaf4fc;
+            opacity: 0.8;
+            font-style: italic;
+        }
+
+        .sidebar-menu {
+            flex-grow: 1;
+            padding: 12px 0;
+            overflow-y: auto;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #eaf4fc;
+            text-decoration: none;
+            gap: 12px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            border-left: 4px solid transparent;
+        }
+
+        .menu-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            border-left-color: var(--cyan-accent);
+        }
+
+        .menu-item.active {
+            background: rgba(0, 0, 0, 0.25);
+            color: #ffffff;
+            border-left-color: var(--cyan-accent);
+            font-weight: 700;
+        }
+
+        .sidebar-footer {
+            padding: 12px 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .theme-toggle {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+        
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Content Area layout */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            background-image: var(--body-gradient);
+            background-attachment: fixed;
+        }
+
+        .topbar {
+            height: 56px;
+            background: #005BAC;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .menu-toggle-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            border-radius: 4px;
+        }
+        .menu-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .topbar-title {
+            font-size: 16px !important;
+            font-weight: 600;
+            margin: 0;
+            color: white !important;
+            letter-spacing: 0.05em;
+        }
+
+        .content-container {
+            flex-grow: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Action Toolbar styling */
+        .action-toolbar {
+            background: #0077D9;
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 91, 172, 0.15);
+        }
+
+        .tool-btn {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .tool-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .tool-btn.btn-danger-tool {
+            color: #ffcccc;
+        }
+
+        .tool-btn.btn-danger-tool:hover {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ff9999;
+        }
+
+        .breadcrumbs {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 2px;
+        }
+
+        .breadcrumbs .separator {
+            font-size: 10px;
+            opacity: 0.5;
+        }
+
+        .content-footer {
+            height: 36px;
+            background: var(--surface-dark);
+            border-top: 1px solid var(--border-glow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        /* Mobile Layout */
+        @media (max-width: 992px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -260px;
+                height: 100vh;
+                box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+            }
+            .sidebar.active {
+                left: 0;
+            }
+            .main-content {
+                width: 100vw;
+            }
+        }
+
+        /* Column 2 (Main Content) and Modal Times New Roman 11px font styling */
+        .main-content, 
+        .modal,
+        .main-content *:not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa),
+        .modal *:not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fa) {
+            font-family: 'Times New Roman', Times, serif !important;
+        }
+        .main-content, 
+        .modal,
+        .main-content *,
+        .modal * {
+            font-size: 11px !important;
+        }
+
+        /* Remove all drop-shadows and glows globally */
+        *, *::before, *::after {
+            box-shadow: none !important;
+            text-shadow: none !important;
+        }
+
+        /* Tối ưu hóa không gian hiển thị - Bố trí hẹp lại để chứa được nhiều hàng data hơn */
+        .content-container {
+            padding: 8px 12px !important;
+            gap: 8px !important;
+        }
+
+        .action-toolbar {
+            padding: 4px 12px !important;
+        }
+
+        .stats-grid {
+            gap: 8px !important;
+            margin-bottom: 0px !important;
+        }
+
+        .stat-card {
+            padding: 6px 12px !important;
+            border-radius: 8px !important;
+        }
+
+        .stat-info .value {
+            margin-top: 2px !important;
+        }
+
+        .stat-icon {
+            width: 28px !important;
+            height: 28px !important;
+            border-radius: 6px !important;
+            font-size: 11px !important;
+        }
+
+        .filter-card {
+            padding: 6px 12px !important;
+            margin-bottom: 0px !important;
+            gap: 8px !important;
+        }
+
+        .form-group {
+            gap: 4px !important;
+        }
+
+        .form-control {
+            padding: 5px 10px !important;
+            border-radius: 6px !important;
+        }
+
+        /* Thắt chặt bảng dữ liệu để hiển thị tối đa số hàng */
+        th, td {
+            padding: 4px 8px !important;
+        }
+
+        .table-responsive {
+            max-height: calc(100vh - 250px) !important;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-layout">
+    <!-- Sidebar on the Left (gAMSPro Style) -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <img src="logo.png" alt="Nam A Bank Logo" class="sidebar-logo">
+        </div>
+        <nav class="sidebar-menu">
+            <a href="#" class="menu-item active"><i class="fa-solid fa-boxes-stacked"></i> <span>Quản lý tài sản</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()">
+                <i class="fa-solid fa-sun" id="themeIcon"></i>
+                <span>Giao diện sáng/tối</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content Area on the Right -->
+    <main class="main-content">
+        <!-- Topbar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+                <h1 class="topbar-title">HỆ THỐNG QUẢN LÝ TÀI SẢN CỐ ĐỊNH</h1>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button class="tool-btn" onclick="openModal()"><i class="fa-solid fa-plus"></i> Thêm</button>
+                <button class="tool-btn" onclick="editSelectedAsset()"><i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa</button>
+                <button class="tool-btn btn-danger-tool" id="btnDeleteMultiple" style="display: none;" onclick="deleteMultipleAssets()">
+                    <i class="fa-solid fa-trash-can"></i> Xóa (<span id="deleteCount">0</span>)
+                </button>
+                <input type="file" id="fileInput" accept=".xlsx, .xls" style="display: none;">
+                <button class="tool-btn" onclick="document.getElementById('fileInput').click()"><i class="fa-solid fa-file-excel"></i> Nạp Excel</button>
+                <button class="tool-btn" onclick="triggerSearch()"><i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm</button>
+            </div>
+        </header>
+
+        <!-- Content Container -->
+        <div class="content-container">
+
+            <!-- Breadcrumbs -->
+            <div class="breadcrumbs">
+                <i class="fa-solid fa-house"></i> Trang chủ <i class="fa-solid fa-chevron-right separator"></i> Danh sách tài sản cố định
+            </div>
+
+            <!-- Thống kê tổng quan Dashboard -->
+            <div class="stats-grid">
+                <div class="glass-panel stat-card stat-qty">
+                    <div class="stat-info">
+                        <div class="title">Tổng Số Tài Sản</div>
+                        <div class="value" id="statTotalQty" style="color: var(--qty-color);">0</div>
+                    </div>
+                    <div class="stat-icon icon-yellow"><i class="fa-solid fa-cubes"></i></div>
+                </div>
+                <div class="glass-panel stat-card stat-price">
+                    <div class="stat-info">
+                        <div class="title">Tổng Nguyên Giá</div>
+                        <div class="value" id="statTotalPrice" style="color: var(--price-color);">0 ₫</div>
+                    </div>
+                    <div class="stat-icon icon-blue"><i class="fa-solid fa-wallet"></i></div>
+                </div>
+                <div class="glass-panel stat-card stat-remaining">
+                    <div class="stat-info">
+                        <div class="title">Giá Trị Còn Lại</div>
+                        <div class="value" id="statRemainingPrice" style="color: var(--rem-color);">0 ₫</div>
+                    </div>
+                    <div class="stat-icon icon-green"><i class="fa-solid fa-chart-line"></i></div>
+                </div>
+                <div class="glass-panel stat-card stat-maintenance">
+                    <div class="stat-info">
+                        <div class="title">Cần Bảo Trì / Hỏng</div>
+                        <div class="value" id="statMaintenanceQty" style="color: var(--maint-color);">0</div>
+                    </div>
+                    <div class="stat-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                </div>
+            </div>
+
+            <!-- Thanh Lọc & Tra Cứu -->
+            <div class="glass-panel filter-card">
+                <div class="form-group">
+                    <label><i class="fa-solid fa-magnifying-glass"></i> Tra Cứu (Mã / Tên Tài Sản)</label>
+                    <input type="text" id="searchAssetId" class="form-control" placeholder="Nhập mã hoặc tên..." onkeyup="filterAssets()">
+                </div>
+                <div class="form-group">
+                    <label><i class="fa-solid fa-sitemap"></i> Bộ Phận Quản Lý</label>
+                    <select id="filterDepartment" class="form-control" onchange="filterAssets()">
+                        <option value="">-- Tất cả bộ phận --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label><i class="fa-solid fa-layer-group"></i> Loại Công Cụ / Phân Loại</label>
+                    <select id="filterType" class="form-control" onchange="filterAssets()">
+                        <option value="">-- Tất cả phân loại --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <button class="btn btn-primary" onclick="filterAssets()">
+                        <i class="fa-solid fa-magnifying-glass"></i> Tìm kiếm
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bảng Dữ Liệu -->
+            <div class="glass-panel table-card">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 40px; text-align: center;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)"></th>
+                                <th>STT</th>
+                                <th>Mã Tài Sản</th>
+                                <th>Tên Tài Sản</th>
+                                <th>Quy Cách</th>
+                                <th>Số Lượng</th>
+                                <th>Nguyên Giá</th>
+                                <th>Giá Trị Còn Lại</th>
+                                <th>Bộ Phận Quản Lý</th>
+                                <th>Bộ Phận QL Tạm Thời</th>
+                                <th>Loại Công Cụ</th>
+                                <th>Ngày Hạch Toán</th>
+                                <th>Tình Trạng</th>
+                                <th>Tài Sản Thay Thế</th>
+                                <th>Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="assetTableBody">
+                            <!-- Dynamic Rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="content-footer">
+            <span>gAMSPro v.3.0 - Nam A Bank Edition</span>
+            <span>© Copyright 2026 Nam A Bank</span>
+        </footer>
+    </main>
+</div>
+
+<!-- Modal Dialog -->
+<div class="modal" id="assetModal">
+    <div class="glass-panel modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle" style="color: var(--cyan-accent); font-weight: 600;"><i class="fa-solid fa-pen-to-square"></i> Cập Nhật Thông Tin Tài Sản</h3>
+            <button class="btn btn-outline" style="padding: 6px 12px;" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="assetForm" onsubmit="saveAsset(event)">
+            <input type="hidden" id="editIndex">
+            <div class="modal-grid">
+                <div class="form-group">
+                    <label>Mã Tài Sản (*)</label>
+                    <input type="text" id="assetId" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Tên Tài Sản (*)</label>
+                    <input type="text" id="assetName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Quy Cách</label>
+                    <input type="text" id="specification" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Số Lượng</label>
+                    <input type="number" id="quantity" class="form-control" min="1" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label>Nguyên Giá (VNĐ)</label>
+                    <input type="number" id="originalPrice" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Giá Trị Còn Lại (VNĐ)</label>
+                    <input type="number" id="remainingValue" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Bộ Phận Quản Lý (*)</label>
+                    <input type="text" id="department" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Bộ Phận QL Tạm Thời</label>
+                    <input type="text" id="tempDepartment" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Loại Công Cụ (*)</label>
+                    <input type="text" id="toolType" class="form-control" placeholder="Mạng, Máy tính, Văn phòng..." required>
+                </div>
+                <div class="form-group">
+                    <label>Ngày Hạch Toán</label>
+                    <input type="date" id="accountingDate" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Tình Trạng Tài Sản</label>
+                    <select id="status" class="form-control">
+                        <option value="Đang sử dụng">Đang sử dụng</option>
+                        <option value="Bảo trì">Bảo trì</option>
+                        <option value="Hỏng/Thanh lý">Hỏng/Thanh lý</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tài Sản Thay Thế</label>
+                    <input type="text" id="replacementAsset" class="form-control" placeholder="Mã tài sản thay thế">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal()">Hủy Bỏ</button>
+                <button type="submit" class="btn btn-primary">Lưu Dữ Liệu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Global Error Handler for debugging
+    window.onerror = function(message, source, lineno, colno, error) {
+        const debugConsole = document.getElementById("js-debug-console");
+        const debugMessage = document.getElementById("js-debug-message");
+        if (debugConsole && debugMessage) {
+            debugConsole.style.display = "block";
+            debugMessage.innerText += `${message}\ntại ${source}:${lineno}:${colno}\n\n`;
+        }
+        return false;
+    };
+
+    // Theme toggle functions
+    function toggleTheme() {
+        const html = document.documentElement;
+        const icon = document.getElementById("themeIcon");
+        
+        if (html.classList.contains("light-theme")) {
+            html.classList.remove("light-theme");
+            localStorage.setItem("theme", "dark");
+            if (icon) {
+                icon.className = "fa-solid fa-sun";
+            }
+        } else {
+            html.classList.add("light-theme");
+            localStorage.setItem("theme", "light");
+            if (icon) {
+                icon.className = "fa-solid fa-moon";
+            }
+        }
+    }
+
+    // Sidebar toggle function
+    function toggleSidebar() {
+        const sidebar = document.querySelector(".sidebar");
+        if (sidebar) {
+            sidebar.classList.toggle("active");
+        }
+    }
+
+    // Action Toolbar buttons handlers
+    function editSelectedAsset() {
+        const checkedBoxes = document.querySelectorAll(".asset-checkbox:checked");
+        if (checkedBoxes.length === 0) {
+            alert("Vui lòng tích chọn một tài sản cần chỉnh sửa.");
+            return;
+        }
+        if (checkedBoxes.length > 1) {
+            alert("Chỉ được phép chọn duy nhất một tài sản để chỉnh sửa cùng lúc.");
+            return;
+        }
+        const assetId = checkedBoxes[0].value;
+        editAsset(assetId);
+    }
+
+    function triggerSearch() {
+        const searchInput = document.getElementById("searchAssetId");
+        if (searchInput) {
+            searchInput.focus();
+            searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    // Apply theme immediately to prevent layout shifts
+    (function initTheme() {
+        const savedTheme = localStorage.getItem("theme") || "light"; // Mặc định là chế độ Sáng
+        const html = document.documentElement;
+        if (savedTheme === "light") {
+            html.classList.add("light-theme");
+        }
+    })();
+
+    // Initial Asset Dataset (managed dynamically via APIs)
+    let assets = [];
+
+    const formatCurrency = (amount) => {
+        const num = Number(amount);
+        if (amount === null || amount === undefined || isNaN(num)) return "0 ₫";
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num);
+    };
+
+    const formatDateDisplay = (dateStr) => {
+        if (!dateStr) return "-";
+        
+        // Take only the date part in case dateStr has time portion (e.g. "2026-08-05 00:00:00")
+        const datePart = String(dateStr).split(' ')[0].trim();
+        
+        // Match YYYY-MM-DD
+        const parts = datePart.split('-');
+        if (parts.length === 3 && parts[0].length === 4) {
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10) - 1;
+            const d = parseInt(parts[2], 10);
+            const dateObj = new Date(y, m, d);
+            if (!isNaN(dateObj.getTime())) {
+                return dateObj.toLocaleDateString();
+            }
+        }
+        
+        // Match YYYY/MM/DD
+        const slashParts = datePart.split('/');
+        if (slashParts.length === 3 && slashParts[0].length === 4) {
+            const y = parseInt(slashParts[0], 10);
+            const m = parseInt(slashParts[1], 10) - 1;
+            const d = parseInt(slashParts[2], 10);
+            const dateObj = new Date(y, m, d);
+            if (!isNaN(dateObj.getTime())) {
+                return dateObj.toLocaleDateString();
+            }
+        }
+
+        // Match DD/MM/YYYY or DD-MM-YYYY
+        const reverseParts = datePart.split(/[\/\-]/);
+        if (reverseParts.length === 3 && reverseParts[2].length === 4) {
+            const d = parseInt(reverseParts[0], 10);
+            const m = parseInt(reverseParts[1], 10) - 1;
+            const y = parseInt(reverseParts[2], 10);
+            const dateObj = new Date(y, m, d);
+            if (!isNaN(dateObj.getTime())) {
+                return dateObj.toLocaleDateString();
+            }
+        }
+        
+        try {
+            const dateObj = new Date(dateStr);
+            if (!isNaN(dateObj.getTime())) {
+                return dateObj.toLocaleDateString();
+            }
+        } catch(e) {}
+        
+        return dateStr;
+    };
+
+    const parseExcelDate = (val) => {
+        if (!val) return "";
+        
+        // Handle Excel Date serial number
+        if (typeof val === 'number' || (!isNaN(val) && !isNaN(parseFloat(val)))) {
+            try {
+                // Excel base date is 30/12/1899
+                const date = new Date(Math.round((parseFloat(val) - 25569) * 86400 * 1000));
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            } catch(e) {}
+        }
+        
+        const str = String(val).trim();
+        if (!str) return "";
+        
+        // Match dd/mm/yyyy
+        const ddMMyyyyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (ddMMyyyyMatch) {
+            const d = ddMMyyyyMatch[1].padStart(2, '0');
+            const m = ddMMyyyyMatch[2].padStart(2, '0');
+            const y = ddMMyyyyMatch[3];
+            return `${y}-${m}-${d}`;
+        }
+        
+        // Match yyyy-mm-dd
+        const yyyyMMddMatch = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+        if (yyyyMMddMatch) {
+            const y = yyyyMMddMatch[1];
+            const m = yyyyMMddMatch[2].padStart(2, '0');
+            const d = yyyyMMddMatch[3].padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+        
+        try {
+            const date = new Date(str);
+            if (!isNaN(date.getTime())) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+        } catch(e) {}
+        
+        return str;
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const savedTheme = localStorage.getItem("theme") || "light"; // Mặc định là chế độ Sáng
+        const icon = document.getElementById("themeIcon");
+        if (savedTheme === "light" && icon) {
+            icon.className = "fa-solid fa-moon";
+        } else if (icon) {
+            icon.className = "fa-solid fa-sun";
+        }
+        loadAssets();
+    });
+
+    // Fetch all assets from Backend Database
+    async function loadAssets() {
+        try {
+            const response = await fetch('/api/assets');
+            if (!response.ok) {
+                throw new Error("Không thể tải danh sách tài sản từ máy chủ.");
+            }
+            assets = await response.json();
+            renderTable(assets);
+            updateDropdownFilters();
+        } catch (error) {
+            console.error("Error loading assets:", error);
+            alert(error.message);
+        }
+    }
+
+    // Render Table & Update Dashboard Stats
+    function renderTable(data) {
+        const tbody = document.getElementById("assetTableBody");
+        tbody.innerHTML = "";
+
+        // Calculate Overview Statistics
+        let totalQty = 0;
+        let totalPrice = 0;
+        let remainingPrice = 0;
+        let maintenanceQty = 0;
+
+        // Reset SelectAll Checkbox and Bulk Delete Button
+        const selectAllCb = document.getElementById("selectAllCheckbox");
+        if (selectAllCb) selectAllCb.checked = false;
+        updateDeleteSelectedButton();
+
+        if (!data || data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="15" style="text-align:center; padding: 32px; color: var(--text-dim);">Không tìm thấy dữ liệu tài sản phù hợp.</td></tr>`;
+        } else {
+            data.forEach((item, index) => {
+                try {
+                    totalQty += Number(item.qty || 0);
+                    totalPrice += Number(item.price || 0) * Number(item.qty || 1);
+                    remainingPrice += Number(item.remValue || 0) * Number(item.qty || 1);
+                    if (item.status === "Bảo trì" || item.status === "Hỏng/Thanh lý") {
+                        maintenanceQty += Number(item.qty || 1);
+                    }
+
+                    let statusBadge = "badge-active";
+                    let statusIcon = "fa-circle-check";
+                    if (item.status === "Bảo trì") { statusBadge = "badge-maintenance"; statusIcon = "fa-wrench"; }
+                    if (item.status === "Hỏng/Thanh lý") { statusBadge = "badge-broken"; statusIcon = "fa-circle-exclamation"; }
+
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td style="text-align: center;"><input type="checkbox" class="asset-checkbox" value="${item.id || ''}" onchange="updateDeleteSelectedButton()"></td>
+                        <td style="color: var(--text-dim);">${index + 1}</td>
+                        <td class="asset-code">${item.id || ''}</td>
+                        <td style="font-weight: 600; color: var(--text-main);">${item.name || ''}</td>
+                        <td>${item.spec || '-'}</td>
+                        <td style="font-family: var(--font-mono);">${item.qty || 0}</td>
+                        <td class="price-text" style="color: var(--price-color);">${formatCurrency(item.price)}</td>
+                        <td class="price-text" style="color: var(--rem-color);">${formatCurrency(item.remValue)}</td>
+                        <td>${item.dept || ''}</td>
+                        <td>${item.tempDept || '-'}</td>
+                        <td><span style="color: var(--price-color); background: rgba(0, 91, 172, 0.1); padding: 4px 8px; border-radius: 6px; font-size: 0.75rem;">${item.type || ''}</span></td>
+                        <td style="font-family: var(--font-mono); font-size: 0.8rem;">${formatDateDisplay(item.date)}</td>
+                        <td><span class="badge ${statusBadge}"><i class="fa-solid ${statusIcon}"></i> ${item.status || ''}</span></td>
+                        <td class="asset-code" style="font-size: 0.8rem;">${item.replacement || '-'}</td>
+                        <td>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn btn-outline" style="padding: 6px 10px;" onclick="editAsset('${item.id || ''}')"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button class="btn btn-danger" style="padding: 6px 10px;" onclick="deleteAsset('${item.id || ''}')"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                } catch (rowErr) {
+                    console.error("Error rendering row index " + index, rowErr);
+                }
+            });
+        }
+
+        // Update Dashboard Elements
+        document.getElementById("statTotalQty").innerText = totalQty;
+        document.getElementById("statTotalPrice").innerText = formatCurrency(totalPrice);
+        document.getElementById("statRemainingPrice").innerText = formatCurrency(remainingPrice);
+        document.getElementById("statMaintenanceQty").innerText = maintenanceQty;
+    }
+
+    function updateDropdownFilters() {
+        const departments = [...new Set(assets.map(a => a.dept))].filter(Boolean);
+        const types = [...new Set(assets.map(a => a.type))].filter(Boolean);
+
+        const deptSelect = document.getElementById("filterDepartment");
+        const typeSelect = document.getElementById("filterType");
+
+        // Keep current selected values if any
+        const currentDept = deptSelect.value;
+        const currentType = typeSelect.value;
+
+        deptSelect.innerHTML = '<option value="">-- Tất cả bộ phận --</option>';
+        departments.forEach(d => deptSelect.innerHTML += `<option value="${d}">${d}</option>`);
+
+        typeSelect.innerHTML = '<option value="">-- Tất cả phân loại --</option>';
+        types.forEach(t => typeSelect.innerHTML += `<option value="${t}">${t}</option>`);
+
+        if (departments.includes(currentDept)) deptSelect.value = currentDept;
+        if (types.includes(currentType)) typeSelect.value = currentType;
+    }
+
+    function filterAssets() {
+        const searchId = document.getElementById("searchAssetId").value.toLowerCase().trim();
+        const deptFilter = document.getElementById("filterDepartment").value;
+        const typeFilter = document.getElementById("filterType").value;
+
+        const filtered = assets.filter(item => {
+            const matchId = item.id.toLowerCase().includes(searchId) || item.name.toLowerCase().includes(searchId);
+            const matchDept = deptFilter === "" || item.dept === deptFilter;
+            const matchType = typeFilter === "" || item.type === typeFilter;
+            return matchId && matchDept && matchType;
+        });
+
+        renderTable(filtered);
+    }
+
+    function resetFilters() {
+        document.getElementById("searchAssetId").value = "";
+        document.getElementById("filterDepartment").value = "";
+        document.getElementById("filterType").value = "";
+        renderTable(assets);
+    }
+
+    function openModal() {
+        document.getElementById("assetForm").reset();
+        document.getElementById("editIndex").value = "";
+        document.getElementById("modalTitle").innerHTML = '<i class="fa-solid fa-plus"></i> Thêm Mới Tài Sản';
+        document.getElementById("assetId").disabled = false;
+        document.getElementById("assetModal").classList.add("active");
+    }
+
+    function closeModal() {
+        document.getElementById("assetModal").classList.remove("active");
+    }
+
+    // Save Asset to Backend Database (insert/update)
+    async function saveAsset(e) {
+        e.preventDefault();
+        const id = document.getElementById("assetId").value.trim();
+        const editIdx = document.getElementById("editIndex").value;
+
+        const assetData = {
+            id: id,
+            name: document.getElementById("assetName").value,
+            spec: document.getElementById("specification").value,
+            qty: parseInt(document.getElementById("quantity").value) || 1,
+            price: parseFloat(document.getElementById("originalPrice").value) || 0,
+            remValue: parseFloat(document.getElementById("remainingValue").value) || 0,
+            dept: document.getElementById("department").value,
+            tempDept: document.getElementById("tempDepartment").value,
+            type: document.getElementById("toolType").value,
+            date: document.getElementById("accountingDate").value,
+            status: document.getElementById("status").value,
+            replacement: document.getElementById("replacementAsset").value
+        };
+
+        try {
+            if (editIdx === "") {
+                // Check locally first to avoid unnecessary request, although backend checks too
+                if (assets.some(a => a.id === id)) {
+                    alert("Mã tài sản đã tồn tại trên hệ thống!");
+                    return;
+                }
+                
+                // Add new via API
+                const response = await fetch('/api/assets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(assetData)
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || "Không thể lưu tài sản mới.");
+                }
+            } else {
+                // Update existing via API
+                const originalId = assets[editIdx].id;
+                const response = await fetch(`/api/assets/${originalId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(assetData)
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || "Không thể cập nhật tài sản.");
+                }
+            }
+
+            await loadAssets();
+            closeModal();
+        } catch (error) {
+            console.error("Error saving asset:", error);
+            alert(error.message);
+        }
+    }
+
+    // Load asset details to form for editing
+    function editAsset(id) {
+        const index = assets.findIndex(a => a.id === id);
+        if (index === -1) return;
+
+        const a = assets[index];
+        document.getElementById("editIndex").value = index;
+        document.getElementById("assetId").value = a.id;
+        document.getElementById("assetId").disabled = true; // Cannot modify ID
+        document.getElementById("assetName").value = a.name;
+        document.getElementById("specification").value = a.spec || "";
+        document.getElementById("quantity").value = a.qty;
+        document.getElementById("originalPrice").value = a.price;
+        document.getElementById("remainingValue").value = a.remValue;
+        document.getElementById("department").value = a.dept;
+        document.getElementById("tempDepartment").value = a.tempDept || "";
+        document.getElementById("toolType").value = a.type;
+        document.getElementById("accountingDate").value = a.date;
+        document.getElementById("status").value = a.status;
+        document.getElementById("replacementAsset").value = a.replacement || "";
+
+        document.getElementById("modalTitle").innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Cập Nhật Thông Tin Tài Sản';
+        document.getElementById("assetModal").classList.add("active");
+    }
+
+    // Delete asset from Backend Database
+    async function deleteAsset(id) {
+        if (confirm(`Xác nhận xóa tài sản [${id}] khỏi hệ thống?`)) {
+            try {
+                const response = await fetch(`/api/assets/${id}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || "Không thể xóa tài sản.");
+                }
+                await loadAssets();
+            } catch (error) {
+                console.error("Error deleting asset:", error);
+                alert(error.message);
+            }
+        }
+    }
+
+    // Excel Upload Handler with Backend integration
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const excelData = XLSX.utils.sheet_to_json(worksheet);
+
+            if(excelData.length > 0) {
+                const parsedAssets = excelData.map(row => ({
+                    id: String(row["Mã tài sản"] || row["Mã TS"] || ""),
+                    name: String(row["Tên tài sản"] || ""),
+                    spec: String(row["Quy cách"] || ""),
+                    qty: Number(row["Số lượng"] || 1),
+                    price: Number(row["Nguyên giá"] || 0),
+                    remValue: Number(row["Giá trị còn lại"] || 0),
+                    dept: String(row["Bộ phận quản lý"] || ""),
+                    tempDept: String(row["Bộ phận QL tạm thời"] || ""),
+                    type: String(row["Loại công cụ"] || ""),
+                    date: parseExcelDate(row["Ngày hạch toán"] || row["Ngày"] || ""),
+                    status: String(row["Tình trạng tài sản"] || "Đang sử dụng"),
+                    replacement: String(row["Tài sản thay thế"] || "")
+                })).filter(a => a.id !== "");
+
+                try {
+                    const response = await fetch('/api/assets/bulk', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(parsedAssets)
+                    });
+                    const result = await response.json();
+                    if (!response.ok) {
+                        throw new Error(result.error || "Không thể nạp dữ liệu Excel.");
+                    }
+                    alert(`Nạp thành công ${result.count} tài sản từ file Excel vào database!`);
+                    await loadAssets();
+                } catch (error) {
+                    console.error("Error importing bulk data:", error);
+                    alert(error.message);
+                }
+            }
+        };
+        reader.readAsArrayBuffer(file);
+        // Clear input to allow uploading same file again
+        e.target.value = "";
+    });
+
+    // Select / Deselect all checkboxes
+    function toggleSelectAll(master) {
+        const checkboxes = document.querySelectorAll(".asset-checkbox");
+        checkboxes.forEach(cb => {
+            cb.checked = master.checked;
+        });
+        updateDeleteSelectedButton();
+    }
+
+    // Update visibility and count of the bulk delete button
+    function updateDeleteSelectedButton() {
+        const checkboxes = document.querySelectorAll(".asset-checkbox:checked");
+        const deleteBtn = document.getElementById("btnDeleteMultiple");
+        const deleteCount = document.getElementById("deleteCount");
+        
+        if (deleteBtn && deleteCount) {
+            if (checkboxes.length > 0) {
+                deleteBtn.style.display = "inline-flex";
+                deleteCount.innerText = checkboxes.length;
+            } else {
+                deleteBtn.style.display = "none";
+                deleteCount.innerText = "0";
+            }
+        }
+        
+        // Synced SelectAll state
+        const allCheckboxes = document.querySelectorAll(".asset-checkbox");
+        const selectAllCb = document.getElementById("selectAllCheckbox");
+        if (selectAllCb) {
+            selectAllCb.checked = allCheckboxes.length > 0 && checkboxes.length === allCheckboxes.length;
+        }
+    }
+
+    // Delete selected assets from Database
+    async function deleteMultipleAssets() {
+        const checkedBoxes = document.querySelectorAll(".asset-checkbox:checked");
+        const idsToDelete = Array.from(checkedBoxes).map(cb => cb.value);
+        
+        if (idsToDelete.length === 0) return;
+        
+        if (confirm(`Xác nhận xóa ${idsToDelete.length} tài sản đã chọn khỏi hệ thống?`)) {
+            try {
+                const response = await fetch('/api/assets/delete-bulk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: idsToDelete })
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.error || "Không thể xóa hàng loạt tài sản.");
+                }
+                alert(`Đã xóa thành công ${result.count} tài sản!`);
+                await loadAssets();
+            } catch (error) {
+                console.error("Error deleting bulk assets:", error);
+                alert(error.message);
+            }
+        }
+    }
+</script>
+
+<!-- Global Debug Console for JavaScript Errors -->
+<div id="js-debug-console" style="position: fixed; bottom: 20px; right: 20px; background: rgba(239, 68, 68, 0.95); color: white; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 12px; z-index: 99999; display: none; max-width: 450px; max-height: 250px; overflow: auto; border: 1px solid #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+    <div style="font-weight: bold; border-bottom: 1px solid rgba(255,255,255,0.3); padding-bottom: 5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+        <span>⚠️ LỖI HỆ THỐNG PHÁT HIỆN</span>
+        <button onclick="document.getElementById('js-debug-console').style.display='none'" style="background: none; border: none; color: white; cursor: pointer; font-size: 14px; font-weight: bold;">✕</button>
+    </div>
+    <pre id="js-debug-message" style="margin: 0; white-space: pre-wrap; word-break: break-all;"></pre>
+</div>
+
+</body>
+</html>
